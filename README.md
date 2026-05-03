@@ -2,6 +2,44 @@
 
 Local retrieval-augmented generation over English Wikipedia extracts: **Chroma** for vectors, **SQLite** for article text, **Ollama** for local embeddings and chat. No external LLM or embedding APIs.
 
+## Run the app (terminal checklist)
+
+Do these **in order** from the repository root (the folder that contains `app.py` and `requirements.txt`).
+
+**1. Start Ollama** (leave the Ollama app running in the background).
+
+**2. Pull models** (once per machine):
+
+```bash
+ollama pull nomic-embed-text
+ollama pull llama3.2
+```
+
+**3. Python environment and dependencies** (Windows PowerShell or Command Prompt). First `cd` into this project folder (where `README.md` lives):
+
+```powershell
+cd path\to\Wikipedia-RAG-Assistant
+python -m venv .venv
+.\.venv\Scripts\activate
+pip install -r requirements.txt
+```
+
+On **macOS or Linux**, use `source .venv/bin/activate` instead of `.\.venv\Scripts\activate`.
+
+**4. Build the index** (needs network for Wikipedia; first run may take a long time):
+
+```powershell
+python scripts/ingest.py --reset
+```
+
+**5. Launch the chat UI**:
+
+```powershell
+streamlit run app.py
+```
+
+Your browser should open to the Streamlit app (or follow the URL printed in the terminal). If a step fails, see **Troubleshooting** below.
+
 ## Prerequisites
 
 ### 1) Python 3.10+
