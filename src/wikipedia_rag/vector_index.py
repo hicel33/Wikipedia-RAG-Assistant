@@ -15,13 +15,25 @@ log = logging.getLogger(__name__)
 
 EntityType = Literal["person", "place"]
 
+_client: chromadb.PersistentClient | None = None
+
 
 def get_client() -> chromadb.PersistentClient:
+    """Reuse one persistent client per process (faster ingest, fewer client start hooks)."""
+    global _client
     CHROMA_DIR.mkdir(parents=True, exist_ok=True)
-    return chromadb.PersistentClient(
-        path=str(CHROMA_DIR),
-        settings=Settings(anonymized_telemetry=False),
-    )
+    if _client is None:
+        _client = chromadb.PersistentClient(
+            path=str(CHROMA_DIR),
+            settings=Settings(anonymized_telemetry=False),
+        )
+    return _client
+
+
+def drop_client_cache() -> None:
+    """Testing / rare cases: force a new PersistentClient on next get_client()."""
+    global _client
+    _client = None
 
 
 def get_or_create_collection(client: chromadb.PersistentClient):

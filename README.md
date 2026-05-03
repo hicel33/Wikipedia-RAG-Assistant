@@ -109,7 +109,7 @@ In the app:
 | `Cannot reach Ollama` | Ollama installed, service running, models pulled |
 | `model "nomic-embed-text" not found` | Run `ollama pull nomic-embed-text`; confirm `ollama list` shows it |
 | Wikipedia `429 Too Many Requests` | Wait a few minutes, then re-run ingest; increase `WIKI_REQUEST_DELAY_SEC` (see above) |
-| Chroma `telemetry` / `capture()` log lines | Harmless client warning in some Chroma + PostHog versions; ingestion still works |
+| Chroma `capture() takes 1 positional argument` | Reinstall deps: `requirements.txt` pins **posthog 2.x** (Chroma 0.5.x is incompatible with PostHog 7.x) |
 | Empty or poor answers | Re-run `ingest.py --reset`; verify titles exist on English Wikipedia |
 | Slow ingest | Normal: one embedding request per chunk via Ollama |
 
