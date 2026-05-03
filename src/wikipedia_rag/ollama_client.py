@@ -13,6 +13,38 @@ from wikipedia_rag.config import OLLAMA_CHAT_MODEL, OLLAMA_EMBED_MODEL, OLLAMA_H
 log = logging.getLogger(__name__)
 
 
+def list_local_models(timeout: float = 10.0) -> list[str]:
+    url = OLLAMA_HOST.rstrip("/") + "/api/tags"
+    req = urllib.request.Request(url, method="GET")
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            raw = resp.read().decode("utf-8", errors="replace")
+    except urllib.error.URLError as e:
+        raise RuntimeError(
+            f"Cannot reach Ollama at {OLLAMA_HOST}. Is Ollama running? ({e})"
+        ) from e
+    data = json.loads(raw)
+    models = data.get("models") or []
+    out: list[str] = []
+    for m in models:
+        name = m.get("name")
+        if isinstance(name, str):
+            out.append(name)
+    return out
+
+
+def require_embedding_model(model: str | None = None) -> None:
+    """Fail fast with a clear message if the embed model was never pulled."""
+    model = model or OLLAMA_EMBED_MODEL
+    base = model.split(":")[0]
+    available = {n.split(":")[0] for n in list_local_models()}
+    if base not in available:
+        raise RuntimeError(
+            f'Ollama has no embedding model matching {model!r}. '
+            f"Install with: ollama pull {base}"
+        )
+
+
 def _post(path: str, payload: dict[str, Any], timeout: float = 300.0) -> dict[str, Any]:
     url = OLLAMA_HOST.rstrip("/") + path
     body = json.dumps(payload).encode("utf-8")

@@ -21,3 +21,7 @@ CHUNK_SIZE = int(os.environ.get("RAG_CHUNK_SIZE", "1200"))
 CHUNK_OVERLAP = int(os.environ.get("RAG_CHUNK_OVERLAP", "200"))
 
 RETRIEVAL_TOP_K = int(os.environ.get("RAG_TOP_K", "5"))
+
+# Be polite to Wikipedia (rate limits); increase if you see HTTP 429.
+WIKI_REQUEST_DELAY_SEC = float(os.environ.get("WIKI_REQUEST_DELAY_SEC", "1.5"))
+WIKI_HTTP_MAX_RETRIES = int(os.environ.get("WIKI_HTTP_MAX_RETRIES", "6"))

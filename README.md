@@ -14,12 +14,14 @@ Download and install Ollama for your OS: [https://ollama.com/](https://ollama.co
 
 After installation, ensure the Ollama app/service is running (it listens on `127.0.0.1:11434` by default).
 
-Pull the models used by this project:
+Pull **both** models before ingestion (the embed model is required for `ingest.py`; the chat model is required for the Streamlit app):
 
 ```bash
-ollama pull llama3.2
 ollama pull nomic-embed-text
+ollama pull llama3.2
 ```
+
+If ingest fails with `model "nomic-embed-text" not found`, the embedding model was not pulled yet—run `ollama pull nomic-embed-text` and try again.
 
 Optional: use other chat models supported by Ollama (e.g. `phi3`, `mistral`) by setting:
 
@@ -57,6 +59,13 @@ python scripts/ingest.py --reset
 Re-running **without** `--reset` appends new SQLite rows and may duplicate vectors if you re-ingest the same titles; prefer `--reset` for a clean index.
 
 **Requirements:** Ollama must be running **before** ingest, because embeddings are computed locally through Ollama.
+
+Wikipedia may return **HTTP 429** if requests are too fast. This project waits **~1.5s** between articles by default. If you still see 429 errors, slow down further:
+
+```bash
+set WIKI_REQUEST_DELAY_SEC=3
+python scripts/ingest.py --reset
+```
 
 ## Run the chat UI
 
@@ -98,6 +107,9 @@ In the app:
 | Issue | What to check |
 |--------|----------------|
 | `Cannot reach Ollama` | Ollama installed, service running, models pulled |
+| `model "nomic-embed-text" not found` | Run `ollama pull nomic-embed-text`; confirm `ollama list` shows it |
+| Wikipedia `429 Too Many Requests` | Wait a few minutes, then re-run ingest; increase `WIKI_REQUEST_DELAY_SEC` (see above) |
+| Chroma `telemetry` / `capture()` log lines | Harmless client warning in some Chroma + PostHog versions; ingestion still works |
 | Empty or poor answers | Re-run `ingest.py --reset`; verify titles exist on English Wikipedia |
 | Slow ingest | Normal: one embedding request per chunk via Ollama |
 

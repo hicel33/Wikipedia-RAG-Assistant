@@ -6,6 +6,7 @@ import logging
 from typing import Any, Literal
 
 import chromadb
+from chromadb.config import Settings
 
 from wikipedia_rag.config import CHROMA_COLLECTION, CHROMA_DIR, RETRIEVAL_TOP_K
 from wikipedia_rag.ollama_client import embed_texts
@@ -17,7 +18,10 @@ EntityType = Literal["person", "place"]
 
 def get_client() -> chromadb.PersistentClient:
     CHROMA_DIR.mkdir(parents=True, exist_ok=True)
-    return chromadb.PersistentClient(path=str(CHROMA_DIR))
+    return chromadb.PersistentClient(
+        path=str(CHROMA_DIR),
+        settings=Settings(anonymized_telemetry=False),
+    )
 
 
 def get_or_create_collection(client: chromadb.PersistentClient):

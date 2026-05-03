@@ -6,16 +6,17 @@ from __future__ import annotations
 import argparse
 import logging
 import sys
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
 from wikipedia_rag.chunking import chunk_text
-from wikipedia_rag.config import CHUNK_OVERLAP, CHUNK_SIZE, SQLITE_PATH
+from wikipedia_rag.config import CHUNK_OVERLAP, CHUNK_SIZE, SQLITE_PATH, WIKI_REQUEST_DELAY_SEC
 from wikipedia_rag.corpus_db import clear_documents, connect, init_schema, insert_document
 from wikipedia_rag.entities import ALL_PEOPLE, ALL_PLACES
-from wikipedia_rag.ollama_client import embed_texts
+from wikipedia_rag.ollama_client import embed_texts, require_embedding_model
 from wikipedia_rag.vector_index import get_client, reset_collection, upsert_chunks
 from wikipedia_rag.wikipedia_fetch import fetch_extract
 
@@ -80,24 +81,37 @@ def main() -> int:
         clear_documents(conn)
         reset_collection(get_client())
 
+    try:
+        require_embedding_model()
+    except RuntimeError as e:
+        log.error("%s", e)
+        return 1
+
     docs_ok = 0
     chunks_total = 0
 
-    for title in ALL_PEOPLE:
+    for i, title in enumerate(ALL_PEOPLE):
         try:
             d, c = ingest_entity(title=title, entity_type="person", conn=conn)
             docs_ok += d
             chunks_total += c
         except Exception as e:
             log.error("Failed people ingest for %r: %s", title, e)
+        if i < len(ALL_PEOPLE) - 1 and WIKI_REQUEST_DELAY_SEC > 0:
+            time.sleep(WIKI_REQUEST_DELAY_SEC)
 
-    for title in ALL_PLACES:
+    if ALL_PLACES and ALL_PEOPLE and WIKI_REQUEST_DELAY_SEC > 0:
+        time.sleep(WIKI_REQUEST_DELAY_SEC)
+
+    for i, title in enumerate(ALL_PLACES):
         try:
             d, c = ingest_entity(title=title, entity_type="place", conn=conn)
             docs_ok += d
             chunks_total += c
         except Exception as e:
             log.error("Failed places ingest for %r: %s", title, e)
+        if i < len(ALL_PLACES) - 1 and WIKI_REQUEST_DELAY_SEC > 0:
+            time.sleep(WIKI_REQUEST_DELAY_SEC)
 
     log.info("Done. Documents ingested: %s. Chunks indexed: %s", docs_ok, chunks_total)
     return 0
